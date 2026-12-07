@@ -18,21 +18,32 @@
   };
   const renderText = () => {
     const typed = elements.input.value;
-    elements.text.replaceChildren(...target.split("").map((char, index) => {
+    while (elements.text.children.length < target.length) {
       const span = document.createElement("span");
+      span.className = "char-new";
+      span.addEventListener("animationend", () => span.classList.remove("char-new"), { once: true });
+      elements.text.append(span);
+    }
+    while (elements.text.children.length > target.length) elements.text.lastElementChild.remove();
+
+    Array.from(elements.text.children).forEach((span, index) => {
+      span.classList.remove("char-pending", "char-correct", "char-error", "char-corrected");
       if (index < typed.length) {
-        if (typed[index] !== char) { mistakes.add(index); span.className = "char-error"; }
-        else span.className = mistakes.has(index) ? "char-corrected" : "char-correct";
-      } else span.className = "char-pending";
-      if (quoteBreaks.has(index)) span.classList.add("quote-break");
+        if (typed[index] !== target[index]) { mistakes.add(index); span.classList.add("char-error"); }
+        else span.classList.add(mistakes.has(index) ? "char-corrected" : "char-correct");
+      } else span.classList.add("char-pending");
+      span.classList.toggle("quote-break", quoteBreaks.has(index));
       if (quoteAttributions.has(index)) {
         span.classList.add("quote-attribution");
         span.dataset.attribution = quoteAttributions.get(index);
+      } else {
+        span.classList.remove("quote-attribution");
+        delete span.dataset.attribution;
       }
-      if (index === typed.length) span.style.boxShadow = "inset 2px 0 0 var(--accent)";
-      span.textContent = char;
-      return span;
-    }));
+      const cursorStyle = index === typed.length ? "inset 2px 0 0 var(--accent)" : "";
+      if (span.style.boxShadow !== cursorStyle) span.style.boxShadow = cursorStyle;
+      if (span.textContent !== target[index]) span.textContent = target[index];
+    });
   };
   const update = () => {
     const spent = (Date.now() - startedAt) / 1000;
@@ -44,6 +55,7 @@
     const accuracy = typed.length ? Math.round(correct / typed.length * 100) : 100;
     const left = Math.max(0, Math.ceil(duration - spent));
     elements.live.textContent = `${left}s · ${wpm} WPM · ${accuracy}% accuracy`;
+    elements.warning.hidden = accuracy >= 50;
     return { wpm, accuracy, correct, typed: typed.length, elapsed };
   };
   const finish = () => {
@@ -59,9 +71,11 @@
     target = settings.passage.replace(/\s*\n\s*/g, " ");
     quoteBreaks = new Set();
     quoteAttributions = new Map();
+    elements.text.replaceChildren();
     if (settings.mode === "quote" && target) quoteAttributions.set(target.length - 1, settings.attribution || "Unknown");
     duration = settings.duration; startedAt = 0;
     elements.input.disabled = false; elements.input.value = ""; mistakes = new Set();
+    elements.warning.hidden = true;
     elements.live.textContent = `${duration}s · 0 WPM · 100% accuracy`;
     renderText();
     elements.input.blur(); void elements.stage.offsetWidth; elements.input.focus();

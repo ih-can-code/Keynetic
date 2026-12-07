@@ -279,6 +279,7 @@
                     <span class="info-badge" id="info-time">30s</span>
                     <span class="live-stat" id="live-stat" aria-live="polite">0 WPM · 100% accuracy</span>
                 </div>
+                <p class="accuracy-warning" id="live-accuracy-warning" role="status" hidden>Accuracy is below 50%. Slow down and focus on accuracy, or press Shift+Enter to restart.</p>
 
                 <form id="wikipedia-form" class="wikipedia-form" hidden>
                     <label for="wiki-topic">Practice with a Wikipedia article</label>
@@ -301,7 +302,7 @@
                     >
                 </div>
 
-                <dialog class="result-card" id="result-card" aria-labelledby="result-title"><p class="about-eyebrow">Session complete</p><h2 id="result-title">Your result</h2><div class="result-stats"><p><strong id="result-wpm">0</strong><span>WPM</span></p><p><strong id="result-accuracy">100%</strong><span>Accuracy</span></p><p><strong id="result-correct">0</strong><span>Correct chars</span></p></div><button type="button" id="next-test" class="restart-btn">Restart · Shift+Enter</button></dialog>
+                <dialog class="result-card" id="result-card" aria-labelledby="result-title"><p class="about-eyebrow">Session complete</p><h2 id="result-title">Your result</h2><div class="result-stats"><p><strong id="result-wpm">0</strong><span>WPM</span></p><p><strong id="result-accuracy">100%</strong><span>Accuracy</span></p><p><strong id="result-correct">0</strong><span>Correct chars</span></p></div><p class="result-warning" id="result-warning" role="alert" hidden>Accuracy is below 50%. Slow down, focus on accuracy, and restart when you’re ready.</p><button type="button" id="next-test" class="restart-btn">Restart · Shift+Enter</button></dialog>
                 <button class="restart-btn" id="restart-btn" type="button">Restart test · Shift+Enter</button>
 
             </section>

@@ -54,7 +54,7 @@ const renderStats = () => {
   values[2].textContent = `${streak} day${streak === 1 ? "" : "s"}`;
 };
 const session = createTypingSession({
-  elements: { input: $("#typing-input"), text: $("#typing-text"), live: $("#live-stat"), restart: $("#restart-btn"), next: $("#next-test"), stage: $(".typing-stage") },
+  elements: { input: $("#typing-input"), text: $("#typing-text"), live: $("#live-stat"), warning: $("#live-accuracy-warning"), restart: $("#restart-btn"), next: $("#next-test"), stage: $(".typing-stage") },
   getSettings: () => {
     const current = settings();
     $("#info-diff").textContent = current.difficulty;
@@ -66,6 +66,9 @@ const session = createTypingSession({
     $("#result-wpm").textContent = result.wpm;
     $("#result-accuracy").textContent = `${result.accuracy}%`;
     $("#result-correct").textContent = result.correct;
+    const lowAccuracy = result.accuracy < 50;
+    $("#result-warning").hidden = !lowAccuracy;
+    $("#next-test").textContent = lowAccuracy ? "Restart typing" : "Restart · Shift+Enter";
     const history = loadHistory();
     const best = Math.max(0, ...history.map(r => r.wpm));
     $("#result-card .about-eyebrow").textContent = result.wpm > best ? "New personal best!" : `Session complete · best ${Math.max(best, result.wpm)} WPM`;
