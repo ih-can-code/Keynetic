@@ -1,6 +1,7 @@
 ﻿export function createTypingSession({ elements, getSettings, onFinish }) {
   let target = "", duration = 30, startedAt = 0, timer = null, active = false;
   let mistakes = new Set();
+  let lastInputValue = "", attempted = 0, accurateAttempts = 0;
   let quoteBreaks = new Set();
   let quoteAttributions = new Map();
   const stop = () => {
@@ -10,6 +11,7 @@
   };
   const appendText = () => {
     const settings = getSettings();
+    if (settings.mode === "wikipedia") return;
     const more = settings.passage.replace(/\s*\n\s*/g, " ");
     const start = target ? target.length + 1 : 0;
     if (target && settings.mode === "quote") quoteBreaks.add(start);
@@ -46,17 +48,17 @@
     });
   };
   const update = () => {
-    const spent = (Date.now() - startedAt) / 1000;
+    const spent = (performance.now() - startedAt) / 1000;
     const elapsed = Math.min(duration, Math.max(1, spent));
     const typed = elements.input.value;
     let correct = 0;
     for (let i = 0; i < typed.length; i++) if (typed[i] === target[i]) correct++;
     const wpm = Math.round(correct / 5 / (elapsed / 60));
-    const accuracy = typed.length ? Math.round(correct / typed.length * 100) : 100;
+    const accuracy = attempted ? Math.round(accurateAttempts / attempted * 100) : 100;
     const left = Math.max(0, Math.ceil(duration - spent));
     elements.live.textContent = `${left}s · ${wpm} WPM · ${accuracy}% accuracy`;
     elements.warning.hidden = accuracy >= 50;
-    return { wpm, accuracy, correct, typed: typed.length, elapsed };
+    return { wpm, accuracy, correct, typed: typed.length, attempted, elapsed };
   };
   const finish = () => {
     if (!active) return;
@@ -75,6 +77,7 @@
     if (settings.mode === "quote" && target) quoteAttributions.set(target.length - 1, settings.attribution || "Unknown");
     duration = settings.duration; startedAt = 0;
     elements.input.disabled = false; elements.input.value = ""; mistakes = new Set();
+    lastInputValue = ""; attempted = 0; accurateAttempts = 0;
     elements.warning.hidden = true;
     elements.live.textContent = `${duration}s · 0 WPM · 100% accuracy`;
     renderText();
@@ -83,11 +86,24 @@
   elements.input.addEventListener("input", () => {
     if (!target) return;
     if (elements.input.value.length > target.length) elements.input.value = elements.input.value.slice(0, target.length);
+    const currentValue = elements.input.value;
+    let prefix = 0;
+    while (prefix < lastInputValue.length && prefix < currentValue.length && lastInputValue[prefix] === currentValue[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < lastInputValue.length - prefix && suffix < currentValue.length - prefix &&
+      lastInputValue[lastInputValue.length - 1 - suffix] === currentValue[currentValue.length - 1 - suffix]) suffix++;
+    const inserted = currentValue.slice(prefix, currentValue.length - suffix);
+    for (let i = 0; i < inserted.length; i++) {
+      attempted++;
+      if (inserted[i] === target[prefix + i]) accurateAttempts++;
+      else mistakes.add(prefix + i);
+    }
+    lastInputValue = currentValue;
     if (target.length - elements.input.value.length < 120) appendText();
     if (!active) {
-      active = true; startedAt = Date.now();
+      active = true; startedAt = performance.now();
       document.body.classList.add("typing-active");
-      timer = setInterval(() => (Date.now() - startedAt >= duration * 1000 ? finish() : update()), 200);
+      timer = setInterval(() => (performance.now() - startedAt >= duration * 1000 ? finish() : update()), 200);
     }
     renderText(); update();
   });
